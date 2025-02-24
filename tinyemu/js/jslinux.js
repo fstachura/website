@@ -20,6 +20,8 @@
  * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
  * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
  * THE SOFTWARE.
+ *
+ * Some modifications were made by Franciszek Stachura under the terms of the license.
  */
 "use strict";
 
@@ -67,25 +69,21 @@ function term_handler(str)
 
 function downloading_timer_cb()
 {
-    var el = document.getElementById("net_progress");
-    el.style.visibility = "hidden";
-    downloading_timer_pending = false;
 }
 
 function update_downloading(flag)
 {
-    var el;
-    if (flag) {
-        if (downloading_timer_pending) {
-            clearTimeout(downloading_timer);
-            downloading_timer_pending = false;
-        } else {
-            el = document.getElementById("net_progress");
-            el.style.visibility = "visible";
-        }
+}
+
+function handle_parsed_serial_message(msg) {
+    if (msg.type == "open") {
+        window.open(msg.link, "_blank");
+    } else if (msg.type == "navigate") {
+        window.location.replace(msg.link);
+    } else if (msg.type == "copy") {
+        navigator.clipboard.writeText(msg.text).then(() => undefined, console.error);
     } else {
-        downloading_timer_pending = true;
-        downloading_timer = setTimeout(downloading_timer_cb, 500);
+        console.error("unknown serial message type", msg);
     }
 }
 
@@ -511,13 +509,14 @@ function start_vm(user, pwd)
         display_wheel_event = Module.cwrap('display_wheel_event', null, ['number']);
         net_write_packet = Module.cwrap('net_write_packet', null, ['number', 'number']);
         net_set_carrier = Module.cwrap('net_set_carrier', null, ['number']);
+        console.log(display_mouse_event);
 
         net_state = null;
         if (net_url != "") {
             net_state = new Ethernet(net_url);
         }
 
-        Module.ccall("vm_start", null, ["string", "number", "string", "string", "number", "number", "number", "string"], [url, mem_size, cmdline, pwd, width, height, (net_state != null) | 0, drive_url]);
+        Module.cwrap("vm_start", null, ["string", "number", "string", "string", "number", "number", "number"])(url, mem_size, cmdline, pwd, width, height, (net_state != null) | 0);
         pwd = null;
     }
 
@@ -539,9 +538,9 @@ function start_vm(user, pwd)
     rows = (params["rows"] | 0) || 30;
     font_size = (params["font_size"] | 0) || 15;
     guest_url = params["guest_url"] || "";
-    width = (params["w"] | 0) || 1024;
-    height = (params["h"] | 0) || 640;
-    graphic_enable = params["graphic"] | 0;
+    width = (params["w"] | 0) || window.innerWidth;
+    height = (params["h"] | 0) || window.innerHeight;
+    graphic_enable = params["graphic"] | 1;
     net_url = params["net_url"] || ""; /* empty string means no network */
     if (typeof net_url == "undefined")
         net_url = "wss://relay.widgetry.org/";
@@ -601,7 +600,7 @@ function start_vm(user, pwd)
         Module.TOTAL_MEMORY = alloc_size << 20;
         vm_url = vm_file + ".js";
     }
-    Module.preRun = start;
+    Module.onRuntimeInitialized = start;
 
     loadScript(vm_url, null);
 }

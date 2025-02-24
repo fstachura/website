@@ -168,6 +168,19 @@ Term.prototype.open = function(parent_el, textarea_el)
     // paste
     document.defaultView.addEventListener("paste", 
                                           this.pasteHandler.bind(this), false);
+
+    // key handler
+    textarea_el.addEventListener("keydown", 
+                              this.keyDownHandler.bind(this), true);
+    textarea_el.addEventListener("keyup", 
+                              this.keyUpHandler.bind(this), true);
+    textarea_el.addEventListener("blur", 
+                              this.blurHandler.bind(this), true);
+    textarea_el.addEventListener("keypress", 
+                              this.keyPressHandler.bind(this), true);
+    textarea_el.defaultView.addEventListener("paste", 
+                                          this.pasteHandler.bind(this), false);
+
     
     // cursor blinking
     term = this;

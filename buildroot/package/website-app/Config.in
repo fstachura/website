@@ -1,0 +1,6 @@
+config BR2_PACKAGE_WEBSITE_APP
+	bool "website-app"
+	select BR2_PACKAGE_LIBXFORMS
+	help
+	  fbstc.org website app
+

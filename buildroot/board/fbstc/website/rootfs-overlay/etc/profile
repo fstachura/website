@@ -24,7 +24,7 @@ echo -en "\033]0;fbstc.org\a"
 
 alias feh='feh --fontpath /usr/share/feh/fonts --font Yudit'
 
-nohup /usr/local/bin/website 2>&1 >/dev/null &
+nohup /usr/bin/website 2>&1 >/dev/null &
 
 cat /usr/local/share/fbstc.sixel
 cat /usr/local/share/fbstc.sixel

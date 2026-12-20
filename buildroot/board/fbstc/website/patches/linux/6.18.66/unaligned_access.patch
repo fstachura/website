@@ -1,10 +1,10 @@
 diff --git a/arch/riscv/kernel/unaligned_access_speed.c b/arch/riscv/kernel/unaligned_access_speed.c
-index a9a6bcb02acf..72974dbf19e9 100644
+index f111a30d480c..1c78501b7b49 100644
 --- a/arch/riscv/kernel/unaligned_access_speed.c
 +++ b/arch/riscv/kernel/unaligned_access_speed.c
-@@ -278,4 +278,4 @@ static int check_unaligned_access_all_cpus(void)
+@@ -479,4 +479,4 @@ static int __init check_unaligned_access_all_cpus(void)
+ 	return 0;
  }
- #endif
  
 -arch_initcall(check_unaligned_access_all_cpus);
 +//arch_initcall(check_unaligned_access_all_cpus);

@@ -716,7 +716,7 @@ static void set_mstatus(RISCVCPUState *s, target_ulong val)
 #define RTC_FREQ_DIV 16 /* arbitrary, relative to CPU freq to have a
                            10 MHz frequency */
 
-static uint64_t rtc_get_real_time()
+static uint64_t rtc_get_real_time(RISCVCPUState *s)
 {
     struct timespec ts;
     clock_gettime(CLOCK_MONOTONIC, &ts);
@@ -724,10 +724,15 @@ static uint64_t rtc_get_real_time()
         (ts.tv_nsec / (1000000000 / RTC_FREQ));
 }
 
+static uint64_t last_rtc_val = 0;
+
 static uint64_t rtc_get_time(RISCVCPUState *s)
 {
     uint64_t val;
-    val = rtc_get_real_time(s);
+    // clint time and csr time CANNOT return different values
+    val = rtc_get_real_time(s) - s->rtc_start_time;
+    // printf("rtc time passed %lu\n", val-last_rtc_val);
+    last_rtc_val = val;
     return val;
 }
 
@@ -741,7 +746,11 @@ static int csr_read(RISCVCPUState *s, target_ulong *pval, uint32_t csr,
     struct timespec ts;
     struct timeval tv;
 
-    //printf("csr_read %x\n", csr);
+    /*
+    if (csr != 0x100 && ((csr & 0xff0) != 0x140)) {
+        printf("csr_read %x\n", csr);
+    }
+    */
 
     if (((csr & 0xc00) == 0xc00) && will_write) {
         printf("read only read csr %d\n", csr);
@@ -887,28 +896,10 @@ static int csr_read(RISCVCPUState *s, target_ulong *pval, uint32_t csr,
     case 0xc01:
         val = rtc_get_time(s);
         break;
-        //goto invalid_csr;
-        //gettimeofday(&tv, NULL);
-        //val = (((target_ulong)tv.tv_sec)*1000000)+((target_ulong)tv.tv_usec);
-        //val |= 
-        //printf("rdtime %lu\n", val);
-        //break;
-        //clock_gettime(CLOCK_MONOTONIC, &ts);
-        //val = (ts.tv_sec << 32) | ts.tv_nsec;
-        //printf("rdtime %lu\n", val);
-        //break;
     // timeh (time high)
     case 0xc81:
-        //gettimeofday(&tv, NULL);
-        //val = ((tv.tv_sec * 10000) + (tv.tv_usec)) >> 32;
-        //printf("timeh %lu\n", val);
-        //break;
-        //clock_gettime(CLOCK_MONOTONIC, &ts);
-        //val = ts.tv_nsec;((ts.tv_sec * 10000000) + (ts.tv_nsec/10000)) >> 32;
-        //val = rtc_get_time(s) >> 32;
-        //val = rtc_get_real_time() >> 32;
-        //printf("timeh %lu\n", val);
-        //break;
+        val = rtc_get_time(s) >> 32;
+        break;
     default:
     invalid_csr:
 #ifdef DUMP_INVALID_CSR

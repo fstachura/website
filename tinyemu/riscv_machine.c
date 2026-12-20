@@ -632,7 +632,7 @@ static int riscv_build_fdt(RISCVMachine *m, uint8_t *dst,
     fdt_prop_str(s, "riscv,isa", isa_string);
     
     fdt_prop_str(s, "mmu-type", max_xlen <= 32 ? "riscv,sv32" : "riscv,sv48");
-    fdt_prop_u32(s, "clock-frequency", 1000000000);
+    fdt_prop_u32(s, "clock-frequency", 2000000000);
 
     fdt_begin_node(s, "interrupt-controller");
     fdt_prop_u32(s, "#interrupt-cells", 1);
@@ -657,9 +657,9 @@ static int riscv_build_fdt(RISCVMachine *m, uint8_t *dst,
     fdt_prop(s, "ranges", NULL, 0);
     fdt_begin_node_num(s, "firmware", bios_start);
     fdt_prop(s, "no-map", NULL, 0);
-    tab[0] = (uint64_t)(bios_start) >> 32;
+    tab[0] = bios_start >> 32;
     tab[1] = bios_start;
-    tab[2] = (uint64_t)(bios_size) >> 32;;
+    tab[2] = bios_size >> 32;
     tab[3] = bios_size;
     fdt_prop_tab_u32(s, "reg", tab, 4);
 

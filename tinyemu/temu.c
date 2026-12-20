@@ -834,7 +834,7 @@ int main(int argc, char **argv)
         p->console = console_init(allow_ctrlc);
 #endif
     }
-    //p->extra_serial = extra_serial_init();
+    p->extra_serial = extra_serial_init();
     p->rtc_real_time = TRUE;
 
     s = virt_machine_init(p);

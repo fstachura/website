@@ -1,0 +1,118 @@
+diff --git a/machine/emulation.c b/machine/emulation.c
+index 132e977..8b4f02a 100644
+--- a/machine/emulation.c
++++ b/machine/emulation.c
+@@ -131,7 +131,7 @@ void illegal_insn_trap(uintptr_t* regs, uintptr_t mcause, uintptr_t mepc)
+        "  .popsection");
+ 
+   uintptr_t mstatus = read_csr(mstatus);
+-  insn_t insn = read_csr(mbadaddr);
++  insn_t insn = read_csr(mtval);
+ 
+   if (unlikely((insn & 3) != 3)) {
+     if (insn == 0)
+diff --git a/machine/fp_ldst.c b/machine/fp_ldst.c
+index 45f843b..33c30c1 100644
+--- a/machine/fp_ldst.c
++++ b/machine/fp_ldst.c
+@@ -5,7 +5,7 @@
+ 
+ #define punt_to_misaligned_handler(align, handler) \
+   if (addr % (align) != 0) \
+-    return write_csr(mbadaddr, addr), (handler)(regs, mcause, mepc)
++    return write_csr(mtval, addr), (handler)(regs, mcause, mepc)
+ 
+ DECLARE_EMULATION_FUNC(emulate_float_load)
+ {
+diff --git a/machine/minit.c b/machine/minit.c
+index 953e1ba..03957e6 100644
+--- a/machine/minit.c
++++ b/machine/minit.c
+@@ -37,7 +37,7 @@ static void mstatus_init()
+ 
+   // Disable paging
+   if (supports_extension('S'))
+-    write_csr(sptbr, 0);
++    write_csr(satp, 0);
+ }
+ 
+ // send S-mode interrupts and most exceptions straight to S-mode
+diff --git a/machine/misaligned_ldst.c b/machine/misaligned_ldst.c
+index a44195b..bbfba27 100644
+--- a/machine/misaligned_ldst.c
++++ b/machine/misaligned_ldst.c
+@@ -19,7 +19,7 @@ void misaligned_load_trap(uintptr_t* regs, uintptr_t mcause, uintptr_t mepc)
+   uintptr_t mstatus;
+   insn_t insn = get_insn(mepc, &mstatus);
+   uintptr_t npc = mepc + insn_len(insn);
+-  uintptr_t addr = read_csr(mbadaddr);
++  uintptr_t addr = read_csr(mtval);
+ 
+   int shift = 0, fp = 0, len;
+   if ((insn & MASK_LW) == MATCH_LW)
+@@ -131,7 +131,7 @@ void misaligned_store_trap(uintptr_t* regs, uintptr_t mcause, uintptr_t mepc)
+   else
+     return truly_illegal_insn(regs, mcause, mepc, mstatus, insn);
+ 
+-  uintptr_t addr = read_csr(mbadaddr);
++  uintptr_t addr = read_csr(mtval);
+   for (int i = 0; i < len; i++)
+     store_uint8_t((void *)(addr + i), val.bytes[i], mepc);
+ 
+diff --git a/machine/mtrap.c b/machine/mtrap.c
+index e48d3d5..877a2ff 100644
+--- a/machine/mtrap.c
++++ b/machine/mtrap.c
+@@ -173,7 +173,7 @@ send_ipi:
+ 
+ void redirect_trap(uintptr_t epc, uintptr_t mstatus, uintptr_t badaddr)
+ {
+-  write_csr(sbadaddr, badaddr);
++  write_csr(stval, badaddr);
+   write_csr(sepc, epc);
+   write_csr(scause, read_csr(mcause));
+   write_csr(mepc, read_csr(stvec));
+@@ -191,7 +191,7 @@ void redirect_trap(uintptr_t epc, uintptr_t mstatus, uintptr_t badaddr)
+ 
+ void pmp_trap(uintptr_t* regs, uintptr_t mcause, uintptr_t mepc)
+ {
+-  redirect_trap(mepc, read_csr(mstatus), read_csr(mbadaddr));
++  redirect_trap(mepc, read_csr(mstatus), read_csr(mtval));
+ }
+ 
+ static void machine_page_fault(uintptr_t* regs, uintptr_t dummy, uintptr_t mepc)
+@@ -199,7 +199,7 @@ static void machine_page_fault(uintptr_t* regs, uintptr_t dummy, uintptr_t mepc)
+   // MPRV=1 iff this trap occurred while emulating an instruction on behalf
+   // of a lower privilege level. In that case, a2=epc and a3=mstatus.
+   if (read_csr(mstatus) & MSTATUS_MPRV) {
+-    return redirect_trap(regs[12], regs[13], read_csr(mbadaddr));
++    return redirect_trap(regs[12], regs[13], read_csr(mtval));
+   }
+   bad_trap(regs, dummy, mepc);
+ }
+diff --git a/pk/entry.S b/pk/entry.S
+index 39be286..acac24b 100644
+--- a/pk/entry.S
++++ b/pk/entry.S
+@@ -40,7 +40,7 @@
+   csrrw  t0,sscratch,x0
+   csrr   s0,sstatus
+   csrr   t1,sepc
+-  csrr   t2,sbadaddr
++  csrr   t2,stval
+   csrr   t3,scause
+   STORE  t0,2*REGBYTES(x2)
+   STORE  s0,32*REGBYTES(x2)
+diff --git a/pk/mmap.c b/pk/mmap.c
+index 8cdce29..55343f5 100644
+--- a/pk/mmap.c
++++ b/pk/mmap.c
+@@ -413,7 +413,7 @@ uintptr_t pk_vm_init()
+   current.stack_top = stack_bottom + stack_size;
+ 
+   flush_tlb();
+-  write_csr(sptbr, ((uintptr_t)root_page_table >> RISCV_PGSHIFT) | SATP_MODE_CHOICE);
++  write_csr(satp, ((uintptr_t)root_page_table >> RISCV_PGSHIFT) | SATP_MODE_CHOICE);
+ 
+   uintptr_t kernel_stack_top = __page_alloc() + RISCV_PGSIZE;
+   return kernel_stack_top;

@@ -1,3 +1,4 @@
 source "$BR2_EXTERNAL_FBSTC_PATH/package/xdriver_xf86-input-evdev-noudev/Config.in"
 source "$BR2_EXTERNAL_FBSTC_PATH/package/libxforms/Config.in"
 source "$BR2_EXTERNAL_FBSTC_PATH/package/website-app/Config.in"
+source "$BR2_EXTERNAL_FBSTC_PATH/package/riscv-pk-tinyemu/Config.in"

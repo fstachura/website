@@ -1,0 +1,6 @@
+config BR2_PACKAGE_RISCV_PK_TINYEMU
+	bool "riscv-pk-tinyemu"
+	depends on BR2_riscv
+	help
+	  riscv-pk with TinyEMU patches
+

@@ -1,10 +1,13 @@
 config BR2_PACKAGE_XDRIVER_XF86_INPUT_EVDEV_NOUDEV
 	bool "xf86-input-evdev-noudev"
-	depends on BR2_PACKAGE_HAS_LIBUDEV
+	depends on BR2_PACKAGE_HAS_LIBUDEV	# still won't build without libudev, more modifications have to be made
 	depends on BR2_PACKAGE_XORG7
+	depends on !BR2_PACKAGE_XDRIVER_XF86_INPUT_EVDEV
 	select BR2_PACKAGE_LIBEVDEV
 	select BR2_PACKAGE_MTDEV
 	select BR2_PACKAGE_XORGPROTO
 	help
 	  Generic Linux input driver (without udev)
 
+comment "custom evdev driver is incompatible with default evdev driver"
+	depends on BR2_PACKAGE_XDRIVER_XF86_INPUT_EVDEV

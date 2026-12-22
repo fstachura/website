@@ -1,0 +1,56 @@
+diff --git a/src/evdev.c b/src/evdev.c
+index 584134c..d199853 100644
+--- a/src/evdev.c
++++ b/src/evdev.c
+@@ -39,9 +39,6 @@
+ #include <X11/extensions/XI.h>
+ 
+ #include <sys/stat.h>
+-#ifdef HAVE_LIBUDEV
+-#include <libudev.h>
+-#endif
+ #include <unistd.h>
+ #include <errno.h>
+ #include <fcntl.h>
+@@ -227,40 +224,7 @@ EvdevIsDuplicate(InputInfoPtr pInfo)
+ static BOOL
+ EvdevDeviceIsVirtual(const char* devicenode)
+ {
+-#ifdef HAVE_LIBUDEV
+-    struct udev *udev = NULL;
+-    struct udev_device *device = NULL;
+-    struct stat st;
+-    int rc = FALSE;
+-    const char *devpath;
+-
+-    udev = udev_new();
+-    if (!udev)
+-        goto out;
+-
+-    if (stat(devicenode, &st) == -1)
+-        goto out;
+-
+-    device = udev_device_new_from_devnum(udev, 'c', st.st_rdev);
+-
+-    if (!device)
+-        goto out;
+-
+-
+-    devpath = udev_device_get_devpath(device);
+-    if (!devpath)
+-        goto out;
+-
+-    if (strstr(devpath, "LNXSYSTM"))
+-        rc = TRUE;
+-
+-out:
+-    udev_device_unref(device);
+-    udev_unref(udev);
+-    return rc;
+-#else
+     return FALSE;
+-#endif
+ }
+ 
+ 
+

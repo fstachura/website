@@ -16,7 +16,7 @@ XDRIVER_XF86_INPUT_EVDEV_NOUDEV_DEPENDENCIES = \
 	libevdev \
 	mtdev \
 	xorgproto \
-	xserver_xorg-server \
+	xserver_xorg-server-custom \
 	libudev
 
 $(eval $(autotools-package))
